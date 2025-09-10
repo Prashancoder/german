@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>German Learning Quiz</title>
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6);
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    h2 {
+      color: #3b82f6;
+    }
+    .words button {
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 8px;
+      border: 1px solid #3b82f6;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .words button.selected {
+      background: #dbeafe;
+    }
+    .selected-words {
+      margin-top: 15px;
+      min-height: 40px;
+      border: 1px dashed #9ca3af;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .feedback {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .feedback.success {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .feedback.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .word-meaning {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      color: #111827;
+      font-size: 14px;
+    }
+    .buttons button {
+      padding: 10px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .check-btn {
+      background: #10b981;
+    }
+    .next-btn {
+      background: #3b82f6;
+    }
+    .prev-btn {
+      background: #f59e0b;
+    }
+    .reset-btn {
+      background: #ef4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2 id="question-number"></h2>
+    <p id="hindi"></p>
+    <div class="words" id="word-options"></div>
+    <div class="selected-words" id="selected-words"></div>
+    <div id="word-meaning" class="word-meaning"></div>
+    <div id="feedback"></div>
+    <div class="buttons">
+      <button class="check-btn" onclick="handleCheck()">Check</button>
+      <button class="reset-btn" onclick="handleReset()">Reset</button>
+      <button class="prev-btn" onclick="handlePrev()">Previous</button>
+      <button class="next-btn" onclick="handleNext()">Next</button>
+    </div>
+  </div>
+
+  <script>
+    const dictionary = {
+      "Mein": {hi: "मेरा", en: "my"},
+      "Name": {hi: "नाम", en: "name"},
+      "ist": {hi: "है", en: "is"},
+      "Prashant": {hi: "प्रशांत", en: "Prashant"},
+      "Hallo,": {hi: "नमस्ते", en: "hello"},
+      "wie": {hi: "कैसे", en: "how"},
+      "geht": {hi: "चल रहा है", en: "goes"},
+      "es": {hi: "यह", en: "it"},
+      "dir?": {hi: "तुम्हें", en: "you"},
+      "Ich": {hi: "मैं", en: "I"},
+      "möchte": {hi: "चाहता हूँ", en: "want"},
+      "Wasser.": {hi: "पानी", en: "water"},
+      "Wie": {hi: "क्या/कैसे", en: "how/what"},
+      "heißt": {hi: "कहलाते हो", en: "are called"},
+      "du?": {hi: "तुम", en: "you"},
+      "komme": {hi: "आता हूँ", en: "come"},
+      "aus": {hi: "से", en: "from"},
+      "Indien.": {hi: "भारत", en: "India"},
+    };
+
+    const questions = [
+      {
+        id: 1,
+        hindi: "मेरा नाम प्रशांत है।",
+        german: "Mein Name ist Prashant",
+        words: ["Mein", "Name", "ist", "Prashant"],
+      },
+      {
+        id: 2,
+        hindi: "हैलो, आप कैसे हैं?",
+        german: "Hallo, wie geht es dir?",
+        words: ["Hallo,", "wie", "geht", "es", "dir?"],
+      },
+      {
+        id: 3,
+        hindi: "मुझे पानी चाहिए।",
+        german: "Ich möchte Wasser.",
+        words: ["Ich", "möchte", "Wasser."],
+      },
+      {
+        id: 4,
+        hindi: "आपका नाम क्या है?",
+        german: "Wie heißt du?",
+        words: ["Wie", "heißt", "du?"],
+      },
+      {
+        id: 5,
+        hindi: "मैं भारत से हूँ।",
+        german: "Ich komme aus Indien.",
+        words: ["Ich", "komme", "aus", "Indien."],
+      },
+    ];
+
+    let currentIndex = 0;
+    let selectedWords = [];
+
+    function shuffleArray(array) {
+      let arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function renderQuestion() {
+      const current = questions[currentIndex];
+      document.getElementById("question-number").textContent =
+        `Question ${currentIndex + 1}/${questions.length}`;
+      document.getElementById("hindi").textContent = current.hindi;
+
+      const wordOptions = document.getElementById("word-options");
+      wordOptions.innerHTML = "";
+      const shuffledWords = shuffleArray(current.words);
+      shuffledWords.forEach(word => {
+        const btn = document.createElement("button");
+        btn.textContent = word;
+        btn.onclick = () => {
+          handleWordClick(word, btn);
+        };
+        wordOptions.appendChild(btn);
+      });
+
+      document.getElementById("selected-words").textContent = "";
+      document.getElementById("feedback").innerHTML = "";
+      document.getElementById("word-meaning").textContent = "";
+      selectedWords = [];
+    }
+
+    function speakWord(word) {
+      const utterance = new SpeechSynthesisUtterance(word);
+      utterance.lang = "de-DE"; // German
+      speechSynthesis.speak(utterance);
+    }
+
+    function handleWordClick(word, btn) {
+      if (!selectedWords.includes(word)) {
+        selectedWords.push(word);
+        btn.classList.add("selected");
+        document.getElementById("selected-words").textContent = selectedWords.join(" ");
+      }
+      showMeaning(word);
+
+      // 🔊 Speak word in German
+      speakWord(word);
+    }
+
+    function showMeaning(word) {
+      const meaningBox = document.getElementById("word-meaning");
+      if (dictionary[word]) {
+        meaningBox.innerHTML = `<strong>${word}</strong> → हिंदी: ${dictionary[word].hi}, English: ${dictionary[word].en}`;
+      } else {
+        meaningBox.innerHTML = `<strong>${word}</strong> → Meaning not found.`;
+      }
+    }
+
+    function handleCheck() {
+      const current = questions[currentIndex];
+      const feedback = document.getElementById("feedback");
+      feedback.className = "feedback";
+
+      if (selectedWords.join(" ") === current.german) {
+        feedback.textContent = "✅ Correct! Very good!";
+        feedback.classList.add("success");
+      } else {
+        feedback.innerHTML = `❌ Wrong. <br/> ✅ Correct Answer: <strong>${current.german}</strong>`;
+        feedback.classList.add("error");
+      }
+    }
+
+    function handleReset() {
+      selectedWords = [];
+      document.getElementById("selected-words").textContent = "";
+      document.getElementById("feedback").innerHTML = "";
+      document.getElementById("word-meaning").textContent = "";
+      document.querySelectorAll(".words button").forEach(btn => {
+        btn.classList.remove("selected");
+      });
+    }
+
+    function handleNext() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      }
+    }
+
+    function handlePrev() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+      }
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
